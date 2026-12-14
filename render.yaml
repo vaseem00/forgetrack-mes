@@ -13,10 +13,16 @@ services:
   - type: web
     name: forgetrack-sync
     runtime: node
-    plan: free
+    plan: starter
     buildCommand: echo "no build step"
     startCommand: node server.js
     healthCheckPath: /healthz
+    disk:
+      name: forgetrack-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "20"
+      - key: DATA_DIR
+        value: /var/data

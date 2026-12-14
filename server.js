@@ -15,6 +15,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const MAX_BODY = 20 * 1024 * 1024;
 const NULL_ETAG = 'null_etag';
 const ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const STARTED_AT = new Date().toISOString();
 
 try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) { /* read-only disk: memory only */ }
 
@@ -67,7 +68,7 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
 
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (p === '/healthz') return send(res, 200, '{"ok":true}');
+  if (p === '/healthz') return send(res, 200, JSON.stringify({ ok: true, dataDir: DATA_DIR, startedAt: STARTED_AT }));
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
     return fs.readFile(INDEX, (err, buf) => {
       if (err) return send(res, 500, '{"error":"index missing"}');
