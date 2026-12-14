@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: forgetrack-mes
+    runtime: static
+    staticPublishPath: .
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
