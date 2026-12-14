@@ -1159,8 +1159,10 @@
     const ROOM_STORAGE_KEY = 'forgetrack_mes_sync_room_code';
     const SYNC_CHANNEL_NAME = 'forgetrack_mes_sync_channel';
     const CLIENT_TAB_ID = 'TAB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-    // Public Firebase Realtime Database REST + Server-Sent Events (SSE) endpoint for instant Mobile <-> Laptop sync
-    const CLOUD_DB_BASE_URL = 'https://forgetrack-mes-live-default-rtdb.firebaseio.com/rooms';
+    // Live sync server (Firebase-compatible REST + Server-Sent Events) for instant Mobile <-> Laptop sync.
+    // Pages served by the sync server itself (or localhost) use their own origin; every other copy uses the Render server.
+    const SYNC_SERVER_ORIGIN = 'https://forgetrack-sync.onrender.com';
+    const CLOUD_DB_BASE_URL = ((location.protocol === 'http:' || location.protocol === 'https:') && (location.origin === SYNC_SERVER_ORIGIN || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? location.origin : SYNC_SERVER_ORIGIN) + '/rooms';
 
     const WORK_CENTERS = [
       { id: 'WC-01', code: 'WC-01', name: '5-Axis CNC Mill #1', dept: 'Machine Shop', shiftHrs: 12, ratePerHr: 145 },
@@ -1217,6 +1219,7 @@
     let cloudLastSuccessAt = 0;
     let hasLocalSnapshot = false;
     let cloudPendingSnapshot = null;
+    let cloudBootstrapInFlight = false;
 
     let syncChannel = null;
     try {
@@ -1307,7 +1310,8 @@
     }
 
     async function bootstrapCloudSync() {
-      if (cloudBootstrapped) return;
+      if (cloudBootstrapped || cloudBootstrapInFlight) return;
+      cloudBootstrapInFlight = true;
       try {
         const res = await fetch(getCloudRoomUrl('.json'), { cache: 'no-store' });
         if (!res.ok) throw new Error(`Cloud read failed (${res.status})`);
@@ -1317,11 +1321,13 @@
           const local = buildSerializableSnapshot();
           if (!hasLocalSnapshot || snapshotIsNewer(remote, local) || Number(remote.rev) === Number(local.rev) && Number(remote.lastUpdatedAt || 0) >= Number(local.lastUpdatedAt || 0)) {
             applyIncomingSharedState(remote, remote.sourceDevice || 'Cloud Restored', true);
+            // Edits made before the cloud copy was read were made on stale data: drop them.
+            cloudPendingSnapshot = null;
           } else if (hasLocalSnapshot && snapshotIsNewer(local, remote)) {
-            await pushCloudSnapshot(local);
+            await pushCloudSnapshot(local, true);
           }
         } else if (hasLocalSnapshot) {
-          await pushCloudSnapshot(buildSerializableSnapshot());
+          await pushCloudSnapshot(buildSerializableSnapshot(), true);
         }
         cloudBootstrapped = true;
         cloudLastSuccessAt = Date.now();
@@ -1330,10 +1336,17 @@
         isCloudConnected = false;
         updateSyncHeaderIndicator('Offline – Retry', false);
         // Keep local work intact. Polling and online events will retry cloud access.
+      } finally {
+        cloudBootstrapInFlight = false;
       }
     }
 
     async function pullCloudSnapshot(silent = false) {
+      // Never merge or write until this device has read the cloud copy once.
+      if (!cloudBootstrapped) {
+        await bootstrapCloudSync();
+        if (!cloudBootstrapped) return false;
+      }
       if (cloudPollInFlight) return false;
       cloudPollInFlight = true;
       try {
@@ -1353,6 +1366,9 @@
         if (cloudPendingSnapshot && (!data || snapshotIsNewer(cloudPendingSnapshot, data))) {
           const pending = cloudPendingSnapshot;
           await pushCloudSnapshot(pending);
+        } else if (!data || (typeof data.rev === 'number' && snapshotIsNewer(buildSerializableSnapshot(), data))) {
+          // The server lost or holds an older copy (for example after a restart): restore it from this device.
+          await pushCloudSnapshot(buildSerializableSnapshot());
         }
         updateSyncHeaderIndicator('Cloud Live', false);
         return false;
@@ -1365,8 +1381,14 @@
       }
     }
 
-    async function pushCloudSnapshot(snapshot) {
+    async function pushCloudSnapshot(snapshot, fromBootstrap = false) {
       if (!snapshot) return false;
+      if (!cloudBootstrapped && !fromBootstrap) {
+        // Hold the write until the cloud copy has been read, so a fresh device cannot overwrite it.
+        cloudPendingSnapshot = snapshot;
+        bootstrapCloudSync();
+        return false;
+      }
       if (cloudPushInFlight) {
         // Keep the latest local snapshot; older queued writes must never run after newer ones.
         cloudPushQueued = snapshot;

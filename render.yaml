@@ -1,4 +1,5 @@
 services:
+  # The app (fast static hosting)
   - type: web
     name: forgetrack-mes
     runtime: static
@@ -7,3 +8,15 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Live sync server: shares data between phones and laptops in real time
+  - type: web
+    name: forgetrack-sync
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
