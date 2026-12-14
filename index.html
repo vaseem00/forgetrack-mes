@@ -170,21 +170,6 @@
             <span id="conflict-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-white">2</span>
           </button>
 
-          <!-- Device Preview & Split-Screen Sync Switcher -->
-          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-            <button onclick="setViewportMode('desktop')" id="vp-desktop" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">
-              <i class="fa-solid fa-desktop sm:mr-1"></i><span class="hidden sm:inline">Desktop</span>
-            </button>
-            <button onclick="setViewportMode('split')" id="vp-split" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition" title="Side-by-Side Live Mobile Floor + Web Admin Sync Test">
-              <i class="fa-solid fa-table-columns sm:mr-1 text-emerald-400"></i><span class="hidden sm:inline">Split Sync</span>
-            </button>
-            <button onclick="setViewportMode('mobile-floor')" id="vp-mobile-floor" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-              <i class="fa-solid fa-mobile-screen sm:mr-1"></i><span class="hidden sm:inline">Mobile Floor</span>
-            </button>
-            <button onclick="setViewportMode('mobile-admin')" id="vp-mobile-admin" class="px-2 sm:px-2.5 py-1 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-              <i class="fa-solid fa-user-shield sm:mr-1"></i><span class="hidden sm:inline">Mobile Admin</span>
-            </button>
-          </div>
 
           <!-- Open New Synced Tab / Mobile App Button -->
           <button onclick="openSyncedWindowTab()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/25 transition" title="Open a second live-synced Mobile Floor window/tab">
